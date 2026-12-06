@@ -1,0 +1,32 @@
+{
+  "name": "student-calculators-germany",
+  "version": "2.0.0",
+  "description": "Calculators for international students in Germany",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/krish2248/Multi-Purpose-Calculator.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/krish2248/Multi-Purpose-Calculator/issues"
+  },
+  "homepage": "https://github.com/krish2248/Multi-Purpose-Calculator#readme",
+  "dependencies": {
+    "astro": "^7.3.8"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

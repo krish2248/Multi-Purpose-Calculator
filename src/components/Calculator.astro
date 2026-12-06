@@ -1,0 +1,132 @@
+---
+import { byId } from '../calc/registry';
+import rules from '../../rules/2026.json';
+interface Props { id: string }
+const calc = byId(Astro.props.id);
+const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, f.value])));
+---
+<article class="calc" data-calc={calc.id}>
+  <p class="crumb"><a href={`${import.meta.env.BASE_URL}`}>← All calculators</a></p>
+  <h1>{calc.question}</h1>
+  <p class="lede">{calc.description}</p>
+  <div class="calc-grid">
+    <form class="card inputs" id="form" novalidate>
+      {calc.fields.map((f) => (
+        f.type === 'rows' ? (
+          <fieldset class="rows" data-rows={f.name}>
+            <legend>{f.label}</legend>
+            <div class="row-list"></div>
+            <button type="button" class="btn btn-sm" data-add={f.name}>+ Add</button>
+          </fieldset>
+        ) : f.type === 'select' ? (
+          <label>{f.label}<select name={f.name}>{f.options.map(([v, l]) => <option value={v} selected={v === f.value}>{l}</option>)}</select></label>
+        ) : f.type === 'checkbox' ? (
+          <label class="check"><input type="checkbox" name={f.name} checked={f.value} /> {f.label}</label>
+        ) : (
+          <label>{f.label}<span class="inp">{f.type === 'number' ? <input name={f.name} type="number" inputmode="decimal" value={f.value} step={f.step ?? 'any'} min={f.min} /> : <input name={f.name} type={f.type} value={f.value} />}{'suffix' in f && f.suffix && <span class="suffix">{f.suffix}</span>}</span></label>
+        )
+      ))}
+    </form>
+    <section class="card result" aria-live="polite">
+      <p class="headline tabular" id="headline">{initial.headline}</p>
+      <p class="sub" id="sub">{initial.sub}</p>
+      <div id="bars"></div>
+      <table class="rows-out tabular" id="rows"></table>
+      <ul class="notes" id="notes"></ul>
+      <button class="btn btn-sm" id="share">Copy link to this result</button>
+    </section>
+  </div>
+  <section class="explain">
+    <h2>How it's calculated</h2>
+    <p>{calc.explain}</p>
+    {calc.formula && <p class="formula"><code>{calc.formula}</code></p>}
+    {calc.sources && <p class="sources">Sources: {calc.sources.map((s, i) => <>{i > 0 && ' · '}<a href={s.url} rel="noopener">{s.label}</a></>)}</p>}
+    {calc.rulesBased && <p class="stamp">Rules as of {rules.asOf}{Object.values(rules).some((r) => typeof r === 'object' && r && 'verified' in r && !r.verified) ? ' · numbers pending review against official sources' : ''}</p>}
+  </section>
+  {calc.faq.length > 0 && <section class="faq"><h2>Questions</h2>{calc.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</section>}
+</article>
+<script>
+  import { byId, type Field, type Result } from '../calc/registry';
+  const root = document.querySelector<HTMLElement>('[data-calc]')!;
+  const calc = byId(root.dataset.calc!);
+  const form = root.querySelector('#form') as HTMLFormElement;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const rowsState: Record<string, Record<string, string | number>[]> = {};
+
+  // ---- restore from URL (?q=base64 JSON) so results can be shared
+  const fromUrl = (() => { try { const q = new URLSearchParams(location.search).get('q'); return q ? JSON.parse(decodeURIComponent(escape(atob(q)))) : null; } catch { return null; } })();
+  for (const f of calc.fields) {
+    const v = fromUrl?.[f.name];
+    if (f.type === 'rows') rowsState[f.name] = Array.isArray(v) ? v : structuredClone(f.value);
+    else if (v !== undefined) {
+      const el = form.elements.namedItem(f.name) as HTMLInputElement | HTMLSelectElement | null;
+      if (!el) continue;
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = !!v;
+      else el.value = String(v);
+    }
+  }
+
+  function renderRows(f: Extract<Field, { type: 'rows' }>) {
+    const box = root.querySelector(`[data-rows="${f.name}"] .row-list`)!;
+    box.innerHTML = rowsState[f.name].map((r, i) => `<div class="rrow">${f.columns.map((c) => `<label><span class="sr-only">${esc(c.label)}</span><input data-r="${i}" data-c="${c.name}" type="${c.type === 'number' ? 'number' : 'text'}" inputmode="${c.type === 'number' ? 'decimal' : 'text'}" placeholder="${esc(c.label)}" value="${esc(String(r[c.name] ?? ''))}"></label>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-del="${i}" aria-label="Remove row">✕</button></div>`).join('');
+  }
+  for (const f of calc.fields) if (f.type === 'rows') {
+    renderRows(f);
+    const fs = root.querySelector(`[data-rows="${f.name}"]`)!;
+    fs.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.dataset.r === undefined) return;
+      rowsState[f.name][Number(t.dataset.r)][t.dataset.c!] = t.type === 'number' ? Number(t.value) : t.value;
+      run();
+    });
+    fs.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-add]')) rowsState[f.name].push(Object.fromEntries(f.columns.map((c) => [c.name, c.type === 'number' ? 0 : ''])));
+      else if (t.closest('[data-del]')) rowsState[f.name].splice(Number(t.closest<HTMLElement>('[data-del]')!.dataset.del), 1);
+      else return;
+      renderRows(f);
+      run();
+    });
+  }
+
+  function values() {
+    const v: Record<string, unknown> = {};
+    for (const f of calc.fields) {
+      if (f.type === 'rows') v[f.name] = rowsState[f.name];
+      else {
+        const el = form.elements.namedItem(f.name) as HTMLInputElement | HTMLSelectElement;
+        v[f.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value;
+      }
+    }
+    return v;
+  }
+
+  let last = '';
+  function show(r: Result) {
+    const h = root.querySelector('#headline')!;
+    if (h.textContent !== r.headline) {
+      h.textContent = r.headline;
+      h.animate?.([{ opacity: 0.2, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    }
+    root.querySelector('#sub')!.textContent = r.sub ?? '';
+    const max = Math.max(1, ...(r.bars ?? []).map((b) => b.value));
+    root.querySelector('#bars')!.innerHTML = (r.bars ?? []).map((b) => `<div class="bar-row"><span>${esc(b.label)}</span><div class="bar"><i class="${b.tone ?? ''}" style="width:${(Math.max(0, b.value) / max) * 100}%"></i></div></div>`).join('');
+    root.querySelector('#rows')!.innerHTML = (r.rows ?? []).map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('');
+    root.querySelector('#notes')!.innerHTML = (r.notes ?? []).map((x) => `<li>${esc(x)}</li>`).join('');
+  }
+  function run() {
+    const v = values();
+    show(calc.compute(v));
+    last = btoa(unescape(encodeURIComponent(JSON.stringify(v))));
+    history.replaceState(null, '', `?q=${encodeURIComponent(last)}`);
+  }
+  form.addEventListener('input', run);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  root.querySelector('#share')!.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(location.href);
+    const b = root.querySelector('#share')!;
+    b.textContent = 'Link copied ✓';
+    setTimeout(() => (b.textContent = 'Copy link to this result'), 1500);
+  });
+  run();
+</script>

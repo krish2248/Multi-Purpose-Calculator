@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import Calculator from '../../components/Calculator.astro';
+import { CALCS, byId } from '../../calc/registry';
+export function getStaticPaths() {
+  return CALCS.filter((c) => c.id !== 'calculator').map((c) => ({ params: { id: c.id } }));
+}
+const c = byId(Astro.params.id!);
+const jsonld: object[] = [{ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: c.short, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }, description: c.description }];
+if (c.faq.length) jsonld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+---
+<Base title={c.question} description={c.description} jsonld={jsonld}><Calculator id={c.id} /></Base>

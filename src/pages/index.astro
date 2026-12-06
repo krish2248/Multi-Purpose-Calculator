@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { CALCS } from '../calc/registry';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = (id: string) => (id === 'calculator' ? `${base}/calculator/` : `${base}/c/${id}/`);
+const de = CALCS.filter((c) => c.group === 'germany');
+const gen = CALCS.filter((c) => c.group === 'general');
+---
+<Base title="Calculators for international students in Germany — net pay, work days, blocked account, grades" description="Free, fast calculators for the questions every international student in Germany asks: Werkstudent net pay, the 140-day work limit, blocked account, Rundfunkbeitrag, Deutschlandticket, rent split, EUR→INR transfers, grade conversion.">
+  <header class="hero">
+    <p class="kicker">Studying in Germany</p>
+    <h1>The questions you google every semester, answered.</h1>
+    <p class="lede">Each calculator shows its formula, the rule it’s based on and where that rule comes from.</p>
+  </header>
+  <section><h2>Germany student pack</h2><div class="cards">{de.map((c) => <a class="card qcard" href={href(c.id)}><b>{c.question}</b><span>{c.short}</span></a>)}</div></section>
+  <section><h2>Everyday calculators</h2><div class="cards">{gen.map((c) => <a class="card qcard small" href={href(c.id)}><b>{c.id === 'calculator' ? 'Calculator' : c.question}</b><span>{c.short}</span></a>)}</div></section>
+</Base>

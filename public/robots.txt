@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://krish2248.github.io/Multi-Purpose-Calculator/sitemap.xml

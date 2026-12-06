@@ -1,0 +1,37 @@
+---
+import '../kit/arcade.css';
+import '../styles/site.css';
+import rules from '../../rules/2026.json';
+interface Props { title: string; description: string; jsonld?: object[] }
+const { title, description, jsonld = [] } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).toString()} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+    <script is:inline>try{var t=JSON.parse(localStorage.getItem('calc:theme')||'null');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  </head>
+  <body>
+    <div id="app">
+      <main><slot /></main>
+      <footer class="foot">
+        <p><b>Not tax or legal advice.</b> Rules as of {rules.asOf}. Tax and social-insurance rules change every year — check the linked official sources before you rely on a number.</p>
+        <p><a href={`${base}/`}>All calculators</a> · <a href="https://github.com/krish2248/Multi-Purpose-Calculator">Source</a> · Made by <a href="https://github.com/krish2248">Krish Soni</a></p>
+      </footer>
+    </div>
+    <script>
+      import { mountHubBar, initTheme } from '../kit/kit';
+      initTheme('calc', 'light');
+      mountHubBar(document.getElementById('app')!, { gameId: 'calc', title: 'Student calculators' });
+    </script>
+  </body>
+</html>

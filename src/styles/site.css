@@ -1,3 +1,14 @@
+/* Dark (default) — same palette as 2048-Dark: near-black, white text, jade green accent. */
+[data-theme='dark'] {
+  --bg: #0d0d0d; --bg-2: #111111; --surface: #1a1a1a; --surface-2: #222222;
+  --text: #f0f0f0; --text-2: #c4c4c4; --text-3: #8c8c8c;
+  --line: #2e2e2e; --accent: #4caf70; --accent-2: #f0f0f0; --accent-ink: #0d0d0d;
+  --good: #4caf70; --bad: #e05555; --warn: #f5a623;
+  --p1: #f0f0f0; --p2: #4caf70;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+  --glow: none;
+  color-scheme: dark;
+}
 main { width: min(1100px, 100%); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
 .kicker { text-transform: uppercase; letter-spacing: 0.16em; font-size: var(--step--1); font-weight: 700; color: var(--accent); margin: 0; }
 .hero h1 { font-size: var(--step-4); max-width: 18ch; line-height: 1.05; margin: var(--space-2) 0 var(--space-3); }

@@ -30,6 +30,8 @@ export interface Calc {
   formula?: string;
   sources?: { label: string; url: string }[];
   rulesBased?: boolean;
+  /** Blocks of rules/2027.json this page uses; their 'provisional' notes are shown on the page. */
+  uses?: ('incomeTax' | 'social' | 'minijob' | 'blockedAccount' | 'rundfunkbeitrag' | 'deutschlandticket')[];
   faq: [string, string][];
   currency?: boolean;
 }
@@ -44,6 +46,7 @@ export const CALCS: Calc[] = [
   {
     id: 'werkstudent-net-pay', group: 'germany', short: 'Werkstudent / Minijob net pay', rulesBased: true,
     question: 'How much will I take home as a Werkstudent or Minijobber in Germany?',
+    uses: ['incomeTax', 'social', 'minijob'],
     description: 'Estimate your monthly net pay from your gross wage as a Werkstudent, Minijobber or regular employee in Germany (tax class I), with every deduction shown.',
     fields: [
       { name: 'gross', label: 'Gross pay per month', type: 'number', value: 1100, step: 10, min: 0, suffix: '€' },
@@ -96,6 +99,7 @@ export const CALCS: Calc[] = [
   {
     id: 'blocked-account', group: 'germany', short: 'Blocked account planner', rulesBased: true,
     question: 'How long will my blocked account (Sperrkonto) money last?',
+    uses: ['blockedAccount'],
     description: `Plan your German blocked account: how many months your deposit covers at €${R.blockedAccount.monthly}/month, and the gap to your real living costs.`,
     fields: [
       { name: 'deposit', label: 'Deposit', type: 'number', value: R.blockedAccount.yearly, step: 100, suffix: '€' },
@@ -118,6 +122,7 @@ export const CALCS: Calc[] = [
   {
     id: 'rundfunkbeitrag-split', group: 'germany', short: 'Rundfunkbeitrag WG split', rulesBased: true,
     question: 'How do we split the Rundfunkbeitrag in our flat share?',
+    uses: ['rundfunkbeitrag'],
     description: `One flat pays one broadcasting fee (€${R.rundfunkbeitrag.monthly}/month). Split it fairly between flatmates.`,
     fields: [{ name: 'people', label: 'People in the flat', type: 'number', value: 3, min: 1, step: 1 }, { name: 'fee', label: 'Fee per month', type: 'number', value: R.rundfunkbeitrag.monthly, step: 0.01, suffix: '€' }],
     compute: (v) => {
@@ -131,8 +136,9 @@ export const CALCS: Calc[] = [
   {
     id: 'deutschlandticket', group: 'germany', short: 'Deutschlandticket vs single tickets', rulesBased: true,
     question: 'Is the Deutschlandticket worth it for me?',
-    description: `Compare the €${R.deutschlandticket.monthly}/month Deutschlandticket with paying for single tickets.`,
-    fields: [{ name: 'trips', label: 'Trips per month', type: 'number', value: 30, step: 1, min: 0 }, { name: 'fare', label: 'Single fare', type: 'number', value: 3.5, step: 0.1, suffix: '€' }, { name: 'price', label: 'Deutschlandticket price', type: 'number', value: R.deutschlandticket.monthly, step: 1, suffix: '€' }],
+    uses: ['deutschlandticket'],
+    description: `Compare the €${R.deutschlandticket.monthly.toFixed(2)}/month Deutschlandticket with paying for single tickets.`,
+    fields: [{ name: 'trips', label: 'Trips per month', type: 'number', value: 30, step: 1, min: 0 }, { name: 'fare', label: 'Single fare', type: 'number', value: 3.5, step: 0.1, suffix: '€' }, { name: 'price', label: 'Deutschlandticket price', type: 'number', value: R.deutschlandticket.monthly, step: 0.1, suffix: '€' }],
     compute: (v) => {
       const r = c.dticket(n(v.trips), n(v.fare), n(v.price));
       return { headline: r.saving > 0 ? `You save ${money(r.saving)} a month` : `Single tickets are ${money(-r.saving)} cheaper`, sub: `Break-even: ${r.breakEvenTrips} trips a month`, bars: [{ label: 'Single tickets', value: r.singleTotal, tone: r.saving > 0 ? 'bad' : 'good' }, { label: 'Deutschlandticket', value: r.ticket, tone: r.saving > 0 ? 'good' : 'bad' }], notes: ['Many universities offer the Deutschlandticket as a discounted Semesterticket upgrade — check your student union first.'] };

@@ -1,5 +1,5 @@
 // Pure calculation functions. Every page imports from here; every function is unit tested.
-import rules from '../../rules/2026.json';
+import rules from '../../rules/2027.json';
 export { rules };
 
 // ---------------------------------------------------------------- finance
@@ -122,11 +122,14 @@ export function netPay(i: NetPayInput): NetPay {
     pension = i.minijobPensionOptOut ? 0 : g * s.minijobPensionEmployee;
     notes.push('Minijob: usually no income tax for you (the employer pays a 2 % flat tax). Pension contribution of 3.6 % unless you opted out.');
   } else {
-    pension = g * s.pensionEmployee;
+    // Contributions stop at the ceiling (Beitragsbemessungsgrenze).
+    const pensionBase = Math.min(g, s.pensionCeilingMonthly);
+    const healthBase = Math.min(g, s.healthCeilingMonthly);
+    pension = pensionBase * s.pensionEmployee;
     if (type === 'regular') {
-      health = g * (s.healthGeneral + s.healthAvgAdditional) / 2;
-      care = g * (s.careTotal / 2 + (i.childlessOver23 ? s.careChildlessSurcharge : 0));
-      unemployment = g * s.unemploymentEmployee;
+      health = healthBase * (s.healthGeneral + s.healthAvgAdditional) / 2;
+      care = healthBase * (s.careTotal / 2 + (i.childlessOver23 ? s.careChildlessSurcharge : 0));
+      unemployment = pensionBase * s.unemploymentEmployee;
       if (g > rules.minijob.monthlyLimit && g <= rules.minijob.midijobUpper) notes.push('Between the Minijob limit and €2,000 your social contributions are reduced (Übergangsbereich) — not modelled here, so real contributions are a little lower.');
     } else notes.push('Werkstudent (≤ 20 h/week in the semester): only pension insurance; health, care and unemployment insurance are not deducted. Your student health insurance is paid separately.');
     const annualGross = g * 12;

@@ -1,8 +1,9 @@
 ---
 import { byId } from '../calc/registry';
-import rules from '../../rules/2026.json';
+import rules from '../../rules/2027.json';
 interface Props { id: string }
 const calc = byId(Astro.props.id);
+const provisional = (calc.uses ?? []).flatMap((k) => { const r = rules[k]; return 'provisional' in r ? [r.provisional] : []; });
 const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, f.value])));
 ---
 <article class="calc" data-calc={calc.id}>
@@ -41,7 +42,8 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
     <p>{calc.explain}</p>
     {calc.formula && <p class="formula"><code>{calc.formula}</code></p>}
     {calc.sources && <p class="sources">Sources: {calc.sources.map((s, i) => <>{i > 0 && ' · '}<a href={s.url} rel="noopener">{s.label}</a></>)}</p>}
-    {calc.rulesBased && <p class="stamp">Rules as of {rules.asOf}{Object.values(rules).some((r) => typeof r === 'object' && r && 'verified' in r && !r.verified) ? ' · numbers pending review against official sources' : ''}</p>}
+    {calc.rulesBased && <p class="stamp">Rules as of {rules.asOf}</p>}
+    {provisional.map((p) => <p class="stamp">{p}</p>)}
   </section>
   {calc.faq.length > 0 && <section class="faq"><h2>Questions</h2>{calc.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</section>}
 </article>

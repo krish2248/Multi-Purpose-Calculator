@@ -41,7 +41,7 @@ describe('travel', () => {
   it('fuel 350 km at 6 l/100 km and €1.80 = €37.80', () => expect(c.fuelCost(350, 6, 1.8).cost).toBeCloseTo(37.8, 6));
 });
 
-describe('German income tax (rules 2026)', () => {
+describe('German income tax (tariff in force)', () => {
   it('zero up to the basic allowance', () => expect(c.incomeTax(c.rules.incomeTax.grundfreibetrag)).toBe(0));
   it('is continuous at every zone boundary', () => {
     const t = c.rules.incomeTax;
@@ -66,6 +66,15 @@ describe('German income tax (rules 2026)', () => {
     const r = c.netPay({ grossMonthly: c.rules.minijob.monthlyLimit + 50, type: 'minijob', churchRate: 0 });
     expect(r.health).toBeGreaterThan(0);
     expect(r.notes[0]).toContain('above the Minijob limit');
+  });
+  it('social contributions stop at the ceilings', () => {
+    const s = c.rules.social;
+    const at = c.netPay({ grossMonthly: s.pensionCeilingMonthly, type: 'regular', churchRate: 0 });
+    const above = c.netPay({ grossMonthly: s.pensionCeilingMonthly + 3000, type: 'regular', churchRate: 0 });
+    expect(above.pension).toBeCloseTo(8850 * 0.093, 6);
+    expect(above.unemployment).toBeCloseTo(at.unemployment, 6);
+    expect(at.health).toBeCloseTo(6375 * 0.0875, 6);
+    expect(above.care).toBeCloseTo(at.care, 6);
   });
   it('soli only above the threshold', () => {
     expect(c.soli(10000)).toBe(0);

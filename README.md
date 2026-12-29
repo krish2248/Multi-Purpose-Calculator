@@ -14,7 +14,7 @@ Fast, sourced calculators for the questions international students in Germany go
 Every page shows the formula and the rule it uses, links the official source, carries a "rules as of" date, has an FAQ with `FAQPage` structured data, and a share link that restores your inputs.
 
 ## Rules
-All German rates and thresholds live in [`rules/2026.json`](rules/2026.json) with a source URL each and a `verified` flag. **Check every value against the source before relying on it** — tax and social-insurance rules change every January.
+All German rates and thresholds live in [`rules/2027.json`](rules/2027.json) with a source URL each, the date they were last `checked`, and a `provisional` note (shown on the page) where a value may still change. **Check every value against the source before relying on it** — tax and social-insurance rules change every January.
 
 ## Run
 ```bash

@@ -1,45 +1,102 @@
 {
-  "asOf": "2026-01-01",
-  "note": "All values must be checked against the linked official sources before launch. 'verified' marks values Krish has confirmed.",
+  "asOf": "2027-01-01",
+  "note": "Each block has a source. 'checked' is the date the value was last compared with that source or an official 2027 announcement. 'provisional' says what may still change; the site shows it on the page.",
   "incomeTax": {
-    "description": "§32a EStG tariff 2026 (single, Steuerklasse I basis)",
+    "description": "§32a EStG tariff in force (single, Steuerklasse I basis)",
     "grundfreibetrag": 12348,
     "zone2End": 17799,
-    "zone2": [914.51, 1400],
+    "zone2": [
+      914.51,
+      1400
+    ],
     "zone3End": 69878,
-    "zone3": [173.1, 2397, 1034.87],
+    "zone3": [
+      173.1,
+      2397,
+      1034.87
+    ],
     "zone4End": 277825,
-    "zone4": [0.42, 11135.63],
-    "zone5": [0.45, 19470.38],
+    "zone4": [
+      0.42,
+      11135.63
+    ],
+    "zone5": [
+      0.45,
+      19470.38
+    ],
     "arbeitnehmerPauschbetrag": 1230,
     "sonderausgabenPauschbetrag": 36,
     "source": "https://www.gesetze-im-internet.de/estg/__32a.html",
-    "verified": false
+    "checked": "2026-12-29",
+    "provisional": "The income tax is calculated with the 2026 tariff, which payroll also uses at the start of 2027. A 2027 tax reform with a higher allowance is still a draft."
   },
   "soli": {
     "rate": 0.055,
     "freigrenzeTax": 20350,
     "milderung": 0.119,
-    "source": "https://www.gesetze-im-internet.de/solzg_1995/__3.html",
-    "verified": false
+    "source": "https://www.gesetze-im-internet.de/solzg_1995/__3.html"
   },
-  "churchTax": { "rates": { "none": 0, "BY/BW": 0.08, "other states": 0.09 }, "source": "https://www.bundesfinanzministerium.de/", "verified": false },
+  "churchTax": {
+    "rates": {
+      "none": 0,
+      "BY/BW": 0.08,
+      "other states": 0.09
+    },
+    "source": "https://www.bundesfinanzministerium.de/"
+  },
   "social": {
     "pensionEmployee": 0.093,
     "unemploymentEmployee": 0.013,
     "healthGeneral": 0.146,
     "healthAvgAdditional": 0.029,
     "careTotal": 0.036,
-    "careChildlessSurcharge": 0.006,
+    "careChildlessSurcharge": 0.009,
     "minijobPensionEmployee": 0.036,
-    "source": "https://www.deutsche-rentenversicherung.de/ and https://www.bundesgesundheitsministerium.de/",
-    "verified": false
+    "source": "https://www.aok.de/fk/jahreswechsel/sv-beitraege-2027/",
+    "pensionCeilingMonthly": 8850,
+    "healthCeilingMonthly": 6375,
+    "checked": "2026-12-29",
+    "provisional": "The care insurance surcharge for people without children is set to the announced 2027 value of 0.9 % (0.6 % in 2026)."
   },
-  "minijob": { "monthlyLimit": 603, "minimumWage": 13.9, "midijobUpper": 2000, "source": "https://www.minijob-zentrale.de/", "verified": false },
-  "werkstudent": { "maxHoursPerWeekSemester": 20, "source": "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Arbeitnehmer-und-Selbststaendige/02_Werkstudenten/werkstudenten_node.html", "verified": false },
-  "nonEuWorkDays": { "fullDays": 140, "halfDays": 280, "period": "calendar year", "universityJobsExempt": true, "source": "https://www.make-it-in-germany.com/en/study-training/studies-in-germany/work", "verified": false },
-  "blockedAccount": { "monthly": 992, "yearly": 11904, "source": "https://www.auswaertiges-amt.de/en/visa-service/-/2216330", "verified": false },
-  "rundfunkbeitrag": { "monthly": 18.36, "source": "https://www.rundfunkbeitrag.de/", "verified": false },
-  "deutschlandticket": { "monthly": 63, "source": "https://www.bundesregierung.de/breg-de/aktuelles/deutschlandticket-2134074", "verified": false },
-  "affiliates": { "enabled": false, "blockedAccount": "", "healthInsurance": "", "moneyTransfer": "" }
+  "minijob": {
+    "monthlyLimit": 633,
+    "minimumWage": 14.6,
+    "midijobUpper": 2000,
+    "source": "https://magazin.minijob-zentrale.de/minijob-2027-alle-aenderungen/",
+    "checked": "2026-12-29"
+  },
+  "werkstudent": {
+    "maxHoursPerWeekSemester": 20,
+    "source": "https://www.deutsche-rentenversicherung.de/DRV/DE/Rente/Arbeitnehmer-und-Selbststaendige/02_Werkstudenten/werkstudenten_node.html"
+  },
+  "nonEuWorkDays": {
+    "fullDays": 140,
+    "halfDays": 280,
+    "period": "calendar year",
+    "universityJobsExempt": true,
+    "source": "https://www.make-it-in-germany.com/en/study-training/studies-in-germany/work"
+  },
+  "blockedAccount": {
+    "monthly": 992,
+    "yearly": 11904,
+    "source": "https://www.auswaertiges-amt.de/en/visa-service/-/2216330",
+    "provisional": "€992 a month is the latest published amount. No separate 2027 figure from the Federal Foreign Office was found."
+  },
+  "rundfunkbeitrag": {
+    "monthly": 18.36,
+    "source": "https://www.rundfunkbeitrag.de/",
+    "checked": "2026-12-29",
+    "provisional": "An increase to €18.64 has been recommended for 2027 but not adopted."
+  },
+  "deutschlandticket": {
+    "monthly": 66.8,
+    "source": "https://www.bundesregierung.de/breg-de/aktuelles/deutschlandticket-2134074",
+    "checked": "2026-12-29"
+  },
+  "affiliates": {
+    "enabled": false,
+    "blockedAccount": "",
+    "healthInsurance": "",
+    "moneyTransfer": ""
+  }
 }

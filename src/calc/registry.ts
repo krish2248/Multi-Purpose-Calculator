@@ -1,13 +1,17 @@
 // Every calculator described once: the page, the form, the maths and the explanation.
 import * as c from './calc';
 import { evaluate } from './expr';
+import { parseNumber } from './number';
 
-export type Field =
+/** showIf: only show the field when another field has one of these values. */
+export type Field = { showIf?: { field: string; in: string[] } } & (
   | { name: string; label: string; type: 'number'; value: number; step?: number; min?: number; suffix?: string }
   | { name: string; label: string; type: 'select'; value: string; options: [string, string][] }
   | { name: string; label: string; type: 'checkbox'; value: boolean }
-  | { name: string; label: string; type: 'rows'; columns: { name: string; label: string; type: 'text' | 'number' }[]; value: Record<string, string | number>[] }
-  | { name: string; label: string; type: 'date' | 'time'; value: string };
+  | { name: string; label: string; type: 'rows'; columns: Column[]; value: Record<string, string | number>[] }
+  | { name: string; label: string; type: 'date' | 'time'; value: string }
+);
+export type Column = { name: string; label: string; type: 'text' | 'number' | 'date' | 'select'; options?: [string, string][] };
 
 export interface Result {
   headline: string;
@@ -37,8 +41,8 @@ export interface Calc {
 }
 
 const R = c.rules;
-const n = (v: unknown) => Number(v) || 0;
-const money = (x: number, cur = 'EUR') => new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(x);
+const n = (v: unknown) => parseNumber(v) ?? 0;
+const money = (x: number, cur = 'EUR') => new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'en-IE', { style: 'currency', currency: cur, maximumFractionDigits: 2, trailingZeroDisplay: 'stripIfInteger' }).format(x);
 const curField: Field = { name: 'cur', label: 'Currency', type: 'select', value: 'EUR', options: [['EUR', '€ EUR'], ['INR', '₹ INR']] };
 
 export const CALCS: Calc[] = [
@@ -51,9 +55,9 @@ export const CALCS: Calc[] = [
     fields: [
       { name: 'gross', label: 'Gross pay per month', type: 'number', value: 1100, step: 10, min: 0, suffix: '€' },
       { name: 'type', label: 'Job type', type: 'select', value: 'werkstudent', options: [['werkstudent', 'Werkstudent (≤ 20 h/week)'], ['minijob', `Minijob (≤ €${R.minijob.monthlyLimit})`], ['regular', 'Regular job']] },
-      { name: 'church', label: 'Church tax', type: 'select', value: '0', options: [['0', 'None'], ['0.08', '8 % (Bavaria, Baden-Württemberg)'], ['0.09', '9 % (other states)']] },
-      { name: 'optout', label: 'Minijob: opted out of pension insurance', type: 'checkbox', value: true },
-      { name: 'childless', label: 'Regular job: aged 23+ without children', type: 'checkbox', value: true },
+      { name: 'church', showIf: { field: 'type', in: ['werkstudent', 'regular'] }, label: 'Church tax', type: 'select', value: '0', options: [['0', 'None'], ['0.08', '8 % (Bavaria, Baden-Württemberg)'], ['0.09', '9 % (other states)']] },
+      { name: 'optout', showIf: { field: 'type', in: ['minijob'] }, label: 'Opted out of pension insurance', type: 'checkbox', value: true },
+      { name: 'childless', showIf: { field: 'type', in: ['regular'] }, label: 'Aged 23 or older without children', type: 'checkbox', value: true },
     ],
     compute: (v) => {
       const r = c.netPay({ grossMonthly: n(v.gross), type: v.type as c.JobType, churchRate: n(v.church), minijobPensionOptOut: !!v.optout, childlessOver23: !!v.childless });
@@ -63,7 +67,7 @@ export const CALCS: Calc[] = [
         sub: `${((r.net / Math.max(1, r.gross)) * 100).toFixed(0)} % of your gross pay`,
         rows: rows.filter(([, x], i) => i === 0 || i === rows.length - 1 || x !== `− ${money(0)}`),
         bars: [{ label: 'Net', value: r.net, tone: 'good' }, { label: 'Tax', value: r.incomeTax + r.soli + r.church, tone: 'bad' }, { label: 'Social insurance', value: r.pension + r.health + r.care + r.unemployment, tone: 'neutral' }],
-        notes: r.notes,
+        notes: n(v.church) > 0 && v.type !== 'minijob' && r.incomeTax === 0 ? [...r.notes, 'Church tax is a share of your income tax. You pay no income tax at this wage, so church tax is zero too.'] : r.notes,
       };
     },
     explain: 'Payroll treats steady monthly pay as if you earned it all year: 12 × your gross, minus the employee allowance (€1,230), the special-expenses allowance (€36) and your social insurance, taxed with the §32a tariff and divided back by 12. Werkstudenten pay only pension insurance (9.3 %). In a Minijob you normally pay no income tax and 3.6 % pension insurance unless you opted out.',
@@ -79,7 +83,7 @@ export const CALCS: Calc[] = [
     id: 'work-days-non-eu', group: 'germany', short: 'Work-day counter (non-EU)', rulesBased: true,
     question: 'How many days can I still work this year as a non-EU student in Germany?',
     description: `Non-EU students may work ${R.nonEuWorkDays.fullDays} full days or ${R.nonEuWorkDays.halfDays} half days a year. Log your days and see what's left.`,
-    fields: [{ name: 'days', label: 'Days worked', type: 'rows', columns: [{ name: 'date', label: 'Date', type: 'text' }, { name: 'kind', label: 'full / half', type: 'text' }], value: [{ date: `${new Date().getFullYear()}-01-15`, kind: 'full' }] }],
+    fields: [{ name: 'days', label: 'Days worked', type: 'rows', columns: [{ name: 'date', label: 'Date', type: 'date' }, { name: 'kind', label: 'Full or half day', type: 'select', options: [['full', 'Full day'], ['half', 'Half day']] }], value: [{ date: `${new Date().getFullYear()}-01-15`, kind: 'full' }] }],
     compute: (v) => {
       const entries = ((v.days as Record<string, string>[]) ?? []).filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date)).map((e) => ({ date: e.date, kind: (String(e.kind).toLowerCase().startsWith('h') ? 'half' : 'full') as 'full' | 'half' }));
       const year = new Date().getFullYear();
@@ -100,22 +104,41 @@ export const CALCS: Calc[] = [
     id: 'blocked-account', group: 'germany', short: 'Blocked account planner', rulesBased: true,
     question: 'How long will my blocked account (Sperrkonto) money last?',
     uses: ['blockedAccount'],
-    description: `Plan your German blocked account: how many months your deposit covers at €${R.blockedAccount.monthly}/month, and the gap to your real living costs.`,
+    description: `Plan your German blocked account: enter your deposit and what you spend a month, and see how long the money lasts and what is left after each month.`,
     fields: [
       { name: 'deposit', label: 'Deposit', type: 'number', value: R.blockedAccount.yearly, step: 100, suffix: '€' },
-      { name: 'payout', label: 'Monthly payout', type: 'number', value: R.blockedAccount.monthly, step: 1, suffix: '€' },
-      { name: 'costs', label: 'Your monthly living costs', type: 'number', value: 1150, step: 10, suffix: '€' },
+      { name: 'costs', label: 'What you spend a month', type: 'number', value: 850, step: 10, suffix: '€' },
+      { name: 'income', label: 'Income from a job a month', type: 'number', value: 0, step: 10, suffix: '€' },
+      { name: 'payout', label: 'Payout from the account a month', type: 'number', value: R.blockedAccount.monthly, step: 1, suffix: '€' },
     ],
     compute: (v) => {
-      const r = c.blockedAccount(n(v.deposit), n(v.payout), n(v.costs));
+      const [deposit, payout, costs] = [n(v.deposit), n(v.payout), n(v.costs)];
+      if (deposit <= 0 || payout <= 0) return { headline: 'Enter your deposit and the monthly payout' };
+      const r = c.blockedAccount(deposit, payout, costs, n(v.income));
+      const short = r.balance < 0;
+      const lasts = Math.floor(r.lasts * 10) / 10;
+      const months = [1, 3, 6, 9, 12].filter((m) => m <= Math.max(r.months, 1));
       return {
-        headline: `${r.months} months covered`,
-        sub: r.gapPerMonth ? `You'll need ${money(r.gapPerMonth)} a month on top (${money(r.gapPerMonth * 12)} a year)` : 'The payout covers your monthly costs.',
-        rows: [['Monthly payout', money(n(v.payout))], ['Left over after the last full month', money(r.leftover)], ['Monthly gap to your costs', money(r.gapPerMonth)]],
+        headline: r.lasts === Infinity ? 'Your income covers everything' : short ? `${money(-r.balance)} short every month` : `Your money lasts ${lasts.toLocaleString('en-GB')} months`,
+        sub: r.lasts === Infinity
+          ? `You keep the full payout of ${money(payout)} a month.`
+          : short
+            ? `You need ${money(r.need)} a month, but the account pays out ${money(payout)}. That is ${money(-r.balance * 12)} missing in a year.`
+            : `You need ${money(r.need)} of the ${money(payout)} payout, so ${money(r.balance)} a month is left over.`,
+        bars: [{ label: 'Payout a month', value: payout, tone: 'neutral' }, { label: 'You need', value: r.need, tone: short ? 'bad' : 'good' }],
+        rows: [
+          ['You spend in a year', money(costs * 12)],
+          ['The account pays out for', `${r.months} months`],
+          ...months.map((m): [string, string] => {
+            const x = r.left(m);
+            return [`After ${m} month${m > 1 ? 's' : ''}`, `${money(x.inAccount)} in the account, ${x.inPocket < 0 ? `${money(-x.inPocket)} missing` : `${money(x.inPocket)} saved`}`];
+          }),
+        ],
         notes: [`The visa requirement for ${R.asOf.slice(0, 4)} is ${money(R.blockedAccount.yearly)} per year (${money(R.blockedAccount.monthly)} a month). Check the current amount with the German mission in your country.`],
       };
     },
-    explain: 'The bank releases a fixed amount each month; the deposit divided by the payout is the number of months covered.',
+    explain: 'The bank releases a fixed amount each month, even if you spend less. If you need less than the payout, the rest builds up and your deposit lasts longer. If you need more, the account cannot pay you faster, so you have to cover the difference yourself.',
+    formula: 'months = deposit ÷ (spending − income), as long as that is not more than the payout',
     sources: [{ label: 'Federal Foreign Office: proof of financial resources', url: R.blockedAccount.source }],
     faq: [['How much money do I need in a blocked account?', `For ${R.asOf.slice(0, 4)}: ${money(R.blockedAccount.yearly)} per year, released as ${money(R.blockedAccount.monthly)} a month.`]],
   },

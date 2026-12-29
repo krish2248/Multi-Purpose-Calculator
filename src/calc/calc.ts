@@ -153,9 +153,17 @@ export function workDays(entries: { date: string; kind: 'full' | 'half' }[], yea
   return { usedFullEquivalent: halfUnits / 2, remainingFull: Math.max(0, (limitHalf - halfUnits) / 2), remainingHalf: Math.max(0, limitHalf - halfUnits), over: halfUnits > limitHalf };
 }
 
-export function blockedAccount(deposit: number, monthlyPayout = rules.blockedAccount.monthly, livingCosts = 0) {
+/** The bank pays out a fixed amount each month; what you don't spend stays with you. */
+export function blockedAccount(deposit: number, monthlyPayout = rules.blockedAccount.monthly, livingCosts = 0, income = 0) {
   const months = monthlyPayout > 0 ? Math.floor(deposit / monthlyPayout) : 0;
-  return { months, leftover: deposit - months * monthlyPayout, gapPerMonth: Math.max(0, livingCosts - monthlyPayout) };
+  const need = Math.max(0, livingCosts - income); // what the blocked account has to cover each month
+  const balance = monthlyPayout - need; // > 0: you save, < 0: you are short
+  const lasts = need === 0 ? Infinity : balance >= 0 ? deposit / need : months;
+  const left = (month: number) => {
+    const paid = Math.min(deposit, month * monthlyPayout);
+    return { inAccount: deposit - paid, inPocket: paid - need * month };
+  };
+  return { months, leftover: deposit - months * monthlyPayout, need, balance, lasts, left, gapPerMonth: Math.max(0, -balance) };
 }
 
 export function rundfunk(flatmates: number, fee = rules.rundfunkbeitrag.monthly) {

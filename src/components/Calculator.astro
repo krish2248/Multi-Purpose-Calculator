@@ -20,11 +20,11 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
             <button type="button" class="btn btn-sm" data-add={f.name}>+ Add</button>
           </fieldset>
         ) : f.type === 'select' ? (
-          <label>{f.label}<select name={f.name}>{f.options.map(([v, l]) => <option value={v} selected={v === f.value}>{l}</option>)}</select></label>
+          <label data-field={f.name}>{f.label}<select name={f.name}>{f.options.map(([v, l]) => <option value={v} selected={v === f.value}>{l}</option>)}</select></label>
         ) : f.type === 'checkbox' ? (
-          <label class="check"><input type="checkbox" name={f.name} checked={f.value} /> {f.label}</label>
+          <label class="check" data-field={f.name}><input type="checkbox" name={f.name} checked={f.value} /> {f.label}</label>
         ) : (
-          <label>{f.label}<span class="inp">{f.type === 'number' ? <input name={f.name} type="number" inputmode="decimal" value={f.value} step={f.step ?? 'any'} min={f.min} /> : <input name={f.name} type={f.type} value={f.value} />}{'suffix' in f && f.suffix && <span class="suffix">{f.suffix}</span>}</span></label>
+          <label data-field={f.name}>{f.label}<span class="inp">{f.type === 'number' ? <input name={f.name} type="text" inputmode="decimal" autocomplete="off" value={f.value} data-num data-step={f.step ?? 1} /> : <input name={f.name} type={f.type} value={f.value} />}{'suffix' in f && f.suffix && <span class="suffix">{f.suffix}</span>}</span></label>
         )
       ))}
     </form>
@@ -48,7 +48,8 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
   {calc.faq.length > 0 && <section class="faq"><h2>Questions</h2>{calc.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</section>}
 </article>
 <script>
-  import { byId, type Field, type Result } from '../calc/registry';
+  import { byId, type Column, type Field, type Result } from '../calc/registry';
+  import { parseNumber } from '../calc/number';
   const root = document.querySelector<HTMLElement>('[data-calc]')!;
   const calc = byId(root.dataset.calc!);
   const form = root.querySelector('#form') as HTMLFormElement;
@@ -68,9 +69,22 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
     }
   }
 
+  const isWhole = (el: HTMLInputElement) => Number(el.dataset.step ?? 1) >= 1;
+  /** Marks a box that doesn't hold a number, so a typo never looks like a result. */
+  const read = (el: HTMLInputElement) => {
+    const x = parseNumber(el.value, isWhole(el));
+    el.setAttribute('aria-invalid', String(x === null && el.value.trim() !== ''));
+    return x;
+  };
+  const cell = (c: Column, i: number, value: string | number) => {
+    const at = `data-r="${i}" data-c="${c.name}"`;
+    if (c.type === 'select') return `<select ${at}>${(c.options ?? []).map(([v, l]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    const num = c.type === 'number';
+    return `<input ${at} type="${c.type === 'date' ? 'date' : 'text'}"${num ? ' inputmode="decimal" data-num data-step="0.01"' : ''} autocomplete="off" placeholder="${esc(c.label)}" value="${esc(String(value))}">`;
+  };
   function renderRows(f: Extract<Field, { type: 'rows' }>) {
     const box = root.querySelector(`[data-rows="${f.name}"] .row-list`)!;
-    box.innerHTML = rowsState[f.name].map((r, i) => `<div class="rrow">${f.columns.map((c) => `<label><span class="sr-only">${esc(c.label)}</span><input data-r="${i}" data-c="${c.name}" type="${c.type === 'number' ? 'number' : 'text'}" inputmode="${c.type === 'number' ? 'decimal' : 'text'}" placeholder="${esc(c.label)}" value="${esc(String(r[c.name] ?? ''))}"></label>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-del="${i}" aria-label="Remove row">✕</button></div>`).join('');
+    box.innerHTML = rowsState[f.name].map((r, i) => `<div class="rrow">${f.columns.map((c) => `<label><span class="sr-only">${esc(c.label)}</span>${cell(c, i, r[c.name] ?? '')}</label>`).join('')}<button type="button" class="btn btn-sm btn-ghost" data-del="${i}" aria-label="Remove row">✕</button></div>`).join('');
   }
   for (const f of calc.fields) if (f.type === 'rows') {
     renderRows(f);
@@ -78,12 +92,12 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
     fs.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
       if (t.dataset.r === undefined) return;
-      rowsState[f.name][Number(t.dataset.r)][t.dataset.c!] = t.type === 'number' ? Number(t.value) : t.value;
+      rowsState[f.name][Number(t.dataset.r)][t.dataset.c!] = t.dataset.num !== undefined ? (read(t) ?? 0) : t.value;
       run();
     });
     fs.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
-      if (t.closest('[data-add]')) rowsState[f.name].push(Object.fromEntries(f.columns.map((c) => [c.name, c.type === 'number' ? 0 : ''])));
+      if (t.closest('[data-add]')) rowsState[f.name].push(Object.fromEntries(f.columns.map((c) => [c.name, c.type === 'date' ? new Date().toLocaleDateString('sv') : c.type === 'select' ? (c.options?.[0][0] ?? '') : ''])));
       else if (t.closest('[data-del]')) rowsState[f.name].splice(Number(t.closest<HTMLElement>('[data-del]')!.dataset.del), 1);
       else return;
       renderRows(f);
@@ -97,7 +111,7 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
       if (f.type === 'rows') v[f.name] = rowsState[f.name];
       else {
         const el = form.elements.namedItem(f.name) as HTMLInputElement | HTMLSelectElement;
-        v[f.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value;
+        v[f.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el instanceof HTMLInputElement && el.dataset.num !== undefined ? (read(el) ?? 0) : el.value;
       }
     }
     return v;
@@ -118,11 +132,23 @@ const initial = calc.compute(Object.fromEntries(calc.fields.map((f) => [f.name, 
   }
   function run() {
     const v = values();
+    for (const f of calc.fields) if (f.showIf) root.querySelector<HTMLElement>(`[data-field="${f.name}"]`)!.hidden = !f.showIf.in.includes(String(v[f.showIf.field]));
+    const bad = form.querySelector<HTMLInputElement>('[data-num][aria-invalid="true"]');
+    if (bad) return show({ headline: '–', sub: `“${bad.value}” is not a number.` });
     show(calc.compute(v));
     last = btoa(unescape(encodeURIComponent(JSON.stringify(v))));
     history.replaceState(null, '', `?q=${encodeURIComponent(last)}`);
   }
   form.addEventListener('input', run);
+  // Arrow keys step the value, like a number box.
+  form.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.num === undefined || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const step = Number(t.dataset.step ?? 1);
+    t.value = String(+Math.max(0, (read(t) ?? 0) + (e.key === 'ArrowUp' ? step : -step)).toFixed(4));
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   form.addEventListener('submit', (e) => e.preventDefault());
   root.querySelector('#share')!.addEventListener('click', async () => {
     await navigator.clipboard.writeText(location.href);

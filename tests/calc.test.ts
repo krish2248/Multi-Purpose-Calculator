@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { evaluate, ExprError } from '../src/calc/expr';
 import * as c from '../src/calc/calc';
+import { parseNumber } from '../src/calc/number';
+import { CALCS, byId, type Values } from '../src/calc/registry';
 
 describe('expression parser (replaces eval)', () => {
   it.each([
@@ -90,6 +92,15 @@ describe('student helpers', () => {
     expect(r.remainingFull).toBe(20);
   });
   it('blocked account months', () => expect(c.blockedAccount(11904, 992).months).toBe(12));
+  it('blocked account: spending 850 of a 992 payout makes 11,904 last 14 months', () => {
+    const r = c.blockedAccount(11904, 992, 850);
+    expect(r.lasts).toBeCloseTo(14.005, 2);
+    expect(r.left(12)).toEqual({ inAccount: 0, inPocket: 1704 });
+  });
+  it('blocked account: spending more than the payout leaves a gap, a job closes it', () => {
+    expect(c.blockedAccount(11904, 992, 1150).gapPerMonth).toBe(158);
+    expect(c.blockedAccount(11904, 992, 1150, 300).gapPerMonth).toBe(0);
+  });
   it('Rundfunk split', () => expect(c.rundfunk(3, 18.36).perPersonMonth).toBeCloseTo(6.12, 6));
   it('D-Ticket break-even', () => expect(c.dticket(10, 3.5, 63).breakEvenTrips).toBe(18));
   it('rent split sums to total and favours the bigger room', () => {
@@ -106,4 +117,28 @@ describe('student helpers', () => {
     expect(c.germanGrade(100, 100, 40).grade).toBe(1);
     expect(c.germanGrade(30, 100, 40).failed).toBe(true);
   });
+});
+
+describe('numbers as people type them', () => {
+  it.each([
+    ['850', 850], ['1,500', 1500], ['1,50,000', 150000], ['850,50', 850.5], ['1.234,56', 1234.56], ['1,234.56', 1234.56], ['€ 1 200', 1200], ['0,5', 0.5], ['90.125', 90.125], ['0,125', 0.125], ['.5', 0.5],
+  ])('%s = %d', (s, x) => expect(parseNumber(s)).toBe(x));
+  it('1.500 is fifteen hundred in a euro field, 1.5 in a rate field', () => {
+    expect(parseNumber('1.500', true)).toBe(1500);
+    expect(parseNumber('1.500')).toBe(1.5);
+  });
+  it.each(['', 'abc', '12a', '-'])('rejects "%s"', (s) => expect(parseNumber(s)).toBeNull());
+});
+
+describe('every input changes its calculator', () => {
+  const defaults = (id: string): Values => Object.fromEntries(byId(id).fields.map((f) => [f.name, f.value]));
+  for (const calc of CALCS)
+    for (const f of calc.fields) {
+      if (f.type !== 'number') continue;
+      it(`${calc.id}: ${f.name}`, () => {
+        const v = defaults(calc.id);
+        const before = JSON.stringify(calc.compute(v));
+        expect(JSON.stringify(calc.compute({ ...v, [f.name]: Number(f.value) * 2 + 3 }))).not.toBe(before);
+      });
+    }
 });

@@ -18,7 +18,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
-    <script is:inline>try{var t=JSON.parse(localStorage.getItem('calc:theme')||'null');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script is:inline>try{var t=JSON.parse(localStorage.getItem('calc:theme2')||'null');if(['dark','light'].indexOf(t)>=0)document.documentElement.dataset.theme=t}catch(e){}</script>
   </head>
   <body>
     <div id="app">
@@ -29,15 +29,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </footer>
     </div>
     <script>
-      import { mountHubBar, initTheme, setTheme } from '../kit/kit';
-      // Two themes: Dark (default) and Light. A saved Neon/Paper/Terminal choice falls back to Dark.
-      if (!['dark', 'light'].includes(initTheme('calc', 'dark'))) setTheme('calc', 'dark');
-      mountHubBar(document.getElementById('app')!, {
-        gameId: 'calc',
-        title: 'Student calculators',
-        extraThemes: [{ id: 'dark', label: 'Dark' }],
-        hideHubThemes: ['neon', 'paper', 'terminal'],
-      });
+      import { mountHubBar, initTheme } from '../kit/kit';
+      initTheme('calc', 'dark');
+      mountHubBar(document.getElementById('app')!, { gameId: 'calc', title: 'Student calculators', home: import.meta.env.BASE_URL });
     </script>
   </body>
 </html>

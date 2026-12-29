@@ -1,10 +1,23 @@
 # Calculators for international students in Germany
 
-![Werkstudent net pay](docs/screenshot.png)
+![Blocked account planner](docs/screenshot.png)
 
 **Live:** https://krish2248.github.io/Multi-Purpose-Calculator/
 
 Fast, sourced calculators for the questions international students in Germany google every semester — plus everyday finance, health and travel calculators.
+
+| You type | You get |
+|---|---|
+| Blocked account, 850 € a month spent | How many months the money lasts, month by month |
+| Werkstudent wage and hours | Net pay with every deduction |
+| Two work days, one half day | Days left of your 140 |
+| Indian CGPA | German grade |
+
+Numbers can be typed the way you write them: `1,50,000`, `1.500`, `850,50` and `€850` all work.
+
+| Net pay | Phone |
+|---|---|
+| ![Net pay](docs/netpay.png) | <img src="docs/phone.png" width="240" alt="Blocked account on a phone"> |
 
 ## Calculators
 **Germany student pack:** Werkstudent / Minijob net pay (with every deduction), work-day counter for non-EU students (140 full / 280 half days), blocked-account planner, Rundfunkbeitrag split, Deutschlandticket vs single tickets, rent split by room size, EUR → INR transfer cost comparison (you enter today's quotes; nothing is scraped), Indian % / CGPA → German grade (modified Bavarian formula).
@@ -20,7 +33,7 @@ All German rates and thresholds live in [`rules/2027.json`](rules/2027.json) wit
 ```bash
 npm install
 npm run dev
-npm test       # 43 tests: expression parser (no eval), finance, health, tyres, §32a tariff continuity/monotonicity, net pay, student helpers, grade formula
+npm test       # 107 tests: expression parser (no eval), finance, health, tyres, §32a tariff continuity/monotonicity, net pay, student helpers, grade formula
 npm run build
 ```
 Not tax or legal advice. MIT licence.
